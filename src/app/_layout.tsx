@@ -1,18 +1,88 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Provider } from 'react-redux';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { restoreAuthSession } from '@/features/auth/authSlice';
+import { hydrateThemeMode } from '@/features/settings/themeSlice';
+import { store } from '@/store';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useAppTheme } from '@/theme/useAppTheme';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function RootNavigator() {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const segments = useSegments();
+  const { isAuthenticated, isRestoring } = useAppSelector((state) => state.auth);
+  const { hydrated } = useAppSelector((state) => state.theme);
+  const { colors, mode } = useAppTheme();
+
+  useEffect(() => {
+    dispatch(restoreAuthSession());
+    dispatch(hydrateThemeMode());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!isRestoring && hydrated) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [isRestoring, hydrated]);
+
+  useEffect(() => {
+    if (isRestoring) {
+      return;
+    }
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, isRestoring, segments, router]);
+
+  if (isRestoring) {
+    return (
+      <View style={[styles.splashFallback, { backgroundColor: colors.background }]}>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+    </>
   );
 }
+
+export default function RootLayout() {
+  return (
+    <Provider store={store}>
+      <RootNavigator />
+    </Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  splashFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
