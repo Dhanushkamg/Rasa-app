@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Provider } from 'react-redux';
 
 import { restoreAuthSession } from '@/features/auth/authSlice';
+import { hydrateFavourites } from '@/features/favourites/favouritesSlice';
 import { hydrateThemeMode } from '@/features/settings/themeSlice';
 import { store } from '@/store';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -18,19 +19,21 @@ function RootNavigator() {
   const router = useRouter();
   const segments = useSegments();
   const { isAuthenticated, isRestoring } = useAppSelector((state) => state.auth);
-  const { hydrated } = useAppSelector((state) => state.theme);
+  const { hydrated: themeHydrated } = useAppSelector((state) => state.theme);
+  const { hydrated: favsHydrated } = useAppSelector((state) => state.favourites);
   const { colors, mode } = useAppTheme();
 
   useEffect(() => {
     dispatch(restoreAuthSession());
     dispatch(hydrateThemeMode());
+    dispatch(hydrateFavourites());
   }, [dispatch]);
 
   useEffect(() => {
-    if (!isRestoring && hydrated) {
+    if (!isRestoring && themeHydrated && favsHydrated) {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [isRestoring, hydrated]);
+  }, [isRestoring, themeHydrated, favsHydrated]);
 
   useEffect(() => {
     if (isRestoring) {
@@ -66,6 +69,7 @@ function RootNavigator() {
       >
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="recipe/[id]" />
       </Stack>
     </>
   );
