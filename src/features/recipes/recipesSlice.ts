@@ -1,11 +1,16 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 import {
   enrichMealSummariesBatch,
   fetchCategories,
   fetchMealById,
   fetchMealsByCategory,
+  searchMealsByName,
 } from '@/services/api/mealDbApi';
+import {
+  loadCustomRecipesFromStorage,
+  saveCustomRecipesToStorage,
+} from '@/services/storage/localStorage';
 import { MealCategory, MealDetail, MealSummary } from './types';
 
 export const PAGE_SIZE = 10;
@@ -14,7 +19,9 @@ export const ALL_CATEGORY = 'All';
 export interface RecipesState {
   categories: MealCategory[];
   selectedCategory: string;
+  searchQuery: string;
   items: MealSummary[];
+  customRecipes: MealDetail[];
   pendingQueue: MealSummary[];
   page: number;
   hasMore: boolean;
@@ -22,6 +29,7 @@ export interface RecipesState {
   isLoadingInitial: boolean;
   isLoadingMore: boolean;
   isRefreshing: boolean;
+  isSearching: boolean;
   error: string | null;
   loadMoreError: string | null;
   detail: {
@@ -34,7 +42,9 @@ export interface RecipesState {
 const initialState: RecipesState = {
   categories: [],
   selectedCategory: ALL_CATEGORY,
+  searchQuery: '',
   items: [],
+  customRecipes: [],
   pendingQueue: [],
   page: 0,
   hasMore: true,
@@ -42,6 +52,7 @@ const initialState: RecipesState = {
   isLoadingInitial: false,
   isLoadingMore: false,
   isRefreshing: false,
+  isSearching: false,
   error: null,
   loadMoreError: null,
   detail: {
@@ -50,6 +61,17 @@ const initialState: RecipesState = {
     error: null,
   },
 };
+
+export function mealDetailToSummary(detail: MealDetail): MealSummary {
+  return {
+    id: detail.id,
+    name: detail.name,
+    thumbnail: detail.thumbnail,
+    category: detail.category,
+    area: detail.area,
+    ingredientCount: detail.ingredients.length,
+  };
+}
 
 /**
  * Deduplicates meal summaries by `id` while preserving insertion order.
@@ -79,7 +101,6 @@ async function fetchRawQueueForCategory(
     return fetchMealsByCategory(category);
   }
 
-  // In "All" mode, interleave recipes across up to 6 categories for rich variety
   const targetCategories =
     categories.length > 0
       ? categories.slice(0, 6).map((c) => c.name)
@@ -121,6 +142,33 @@ async function fetchRawQueueForCategory(
   return interleaved;
 }
 
+function getMatchingCustomSummaries(
+  customRecipes: MealDetail[],
+  category: string
+): MealSummary[] {
+  return customRecipes
+    .filter((r) => category === ALL_CATEGORY || r.category === category)
+    .map(mealDetailToSummary);
+}
+
+export const hydrateCustomRecipes = createAsyncThunk('recipes/hydrateCustom', async () => {
+  return loadCustomRecipesFromStorage();
+});
+
+export const addCustomRecipe = createAsyncThunk<
+  MealDetail[],
+  Omit<MealDetail, 'id'>,
+  { state: { recipes: RecipesState } }
+>('recipes/addCustom', async (draft, { getState }) => {
+  const newRecipe: MealDetail = {
+    ...draft,
+    id: `custom-${Date.now()}`,
+  };
+  const nextCustom = [newRecipe, ...getState().recipes.customRecipes];
+  await saveCustomRecipesToStorage(nextCustom);
+  return nextCustom;
+});
+
 export const loadRecipeCategories = createAsyncThunk(
   'recipes/loadCategories',
   async (_, { rejectWithValue }) => {
@@ -149,12 +197,46 @@ export const loadInitialRecipes = createAsyncThunk<
     const allRaw = await fetchRawQueueForCategory(category, state.categories);
     const firstSlice = allRaw.slice(0, PAGE_SIZE);
     const remainingQueue = allRaw.slice(PAGE_SIZE);
-    const firstPage = await enrichMealSummariesBatch(firstSlice);
+    const enrichedApiPage = await enrichMealSummariesBatch(firstSlice);
+    const customMatches = getMatchingCustomSummaries(state.customRecipes, category);
 
-    return { category, firstPage, remainingQueue };
+    return {
+      category,
+      firstPage: deduplicateMeals(customMatches, enrichedApiPage),
+      remainingQueue,
+    };
   } catch (error) {
     return rejectWithValue(
       error instanceof Error ? error.message : 'Failed to load recipes.'
+    );
+  }
+});
+
+export const searchRecipes = createAsyncThunk<
+  { query: string; results: MealSummary[] },
+  string,
+  { state: { recipes: RecipesState }; rejectValue: string }
+>('recipes/search', async (query, { getState, rejectWithValue }) => {
+  try {
+    const trimmed = query.trim();
+    const { customRecipes } = getState().recipes;
+    const customMatches = customRecipes
+      .filter(
+        (r) =>
+          r.name.toLowerCase().includes(trimmed.toLowerCase()) ||
+          r.category.toLowerCase().includes(trimmed.toLowerCase()) ||
+          r.area.toLowerCase().includes(trimmed.toLowerCase())
+      )
+      .map(mealDetailToSummary);
+
+    const apiMatches = await searchMealsByName(trimmed);
+    return {
+      query: trimmed,
+      results: deduplicateMeals(customMatches, apiMatches),
+    };
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error ? error.message : 'Failed to search recipes.'
     );
   }
 });
@@ -168,13 +250,17 @@ export const refreshRecipes = createAsyncThunk<
   { state: { recipes: RecipesState }; rejectValue: string }
 >('recipes/refresh', async (_, { getState, rejectWithValue }) => {
   try {
-    const { selectedCategory, categories } = getState().recipes;
+    const { selectedCategory, categories, customRecipes } = getState().recipes;
     const allRaw = await fetchRawQueueForCategory(selectedCategory, categories);
     const firstSlice = allRaw.slice(0, PAGE_SIZE);
     const remainingQueue = allRaw.slice(PAGE_SIZE);
-    const firstPage = await enrichMealSummariesBatch(firstSlice);
+    const enrichedApiPage = await enrichMealSummariesBatch(firstSlice);
+    const customMatches = getMatchingCustomSummaries(customRecipes, selectedCategory);
 
-    return { firstPage, remainingQueue };
+    return {
+      firstPage: deduplicateMeals(customMatches, enrichedApiPage),
+      remainingQueue,
+    };
   } catch (error) {
     return rejectWithValue(
       error instanceof Error ? error.message : 'Failed to refresh recipes.'
@@ -207,9 +293,18 @@ export const loadMoreRecipes = createAsyncThunk<
   },
   {
     condition: (_, { getState }) => {
-      const { isLoadingInitial, isLoadingMore, isRefreshing, hasMore, pendingQueue } =
-        getState().recipes;
+      const {
+        isLoadingInitial,
+        isLoadingMore,
+        isRefreshing,
+        isSearching,
+        searchQuery,
+        hasMore,
+        pendingQueue,
+      } = getState().recipes;
       return (
+        !searchQuery &&
+        !isSearching &&
         !isLoadingInitial &&
         !isLoadingMore &&
         !isRefreshing &&
@@ -223,9 +318,14 @@ export const loadMoreRecipes = createAsyncThunk<
 export const loadRecipeDetail = createAsyncThunk<
   MealDetail,
   string,
-  { rejectValue: string }
->('recipes/loadDetail', async (id, { rejectWithValue }) => {
+  { state: { recipes: RecipesState }; rejectValue: string }
+>('recipes/loadDetail', async (id, { getState, rejectWithValue }) => {
   try {
+    const customMatch = getState().recipes.customRecipes.find((r) => r.id === id);
+    if (customMatch) {
+      return customMatch;
+    }
+
     const meal = await fetchMealById(id);
     if (!meal) {
       return rejectWithValue('Recipe not found.');
@@ -245,9 +345,27 @@ const recipesSlice = createSlice({
     clearRecipeDetail(state) {
       state.detail = { item: null, isLoading: false, error: null };
     },
+    setSearchQuery(state, action: PayloadAction<string>) {
+      state.searchQuery = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(hydrateCustomRecipes.fulfilled, (state, action) => {
+        state.customRecipes = action.payload;
+      })
+      .addCase(addCustomRecipe.fulfilled, (state, action) => {
+        state.customRecipes = action.payload;
+        const latest = action.payload[0];
+        if (
+          latest &&
+          !state.searchQuery &&
+          (state.selectedCategory === ALL_CATEGORY ||
+            state.selectedCategory === latest.category)
+        ) {
+          state.items = deduplicateMeals([mealDetailToSummary(latest)], state.items);
+        }
+      })
       .addCase(loadRecipeCategories.pending, (state) => {
         state.isLoadingCategories = true;
       })
@@ -282,6 +400,22 @@ const recipesSlice = createSlice({
         state.pendingQueue = [];
         state.hasMore = false;
         state.error = action.payload ?? 'Failed to load recipes.';
+      })
+      .addCase(searchRecipes.pending, (state) => {
+        state.isSearching = true;
+        state.error = null;
+      })
+      .addCase(searchRecipes.fulfilled, (state, action) => {
+        state.isSearching = false;
+        state.searchQuery = action.payload.query;
+        state.items = action.payload.results;
+        state.pendingQueue = [];
+        state.hasMore = false;
+        state.error = null;
+      })
+      .addCase(searchRecipes.rejected, (state, action) => {
+        state.isSearching = false;
+        state.error = action.payload ?? 'Failed to search recipes.';
       })
       .addCase(refreshRecipes.pending, (state) => {
         state.isRefreshing = true;
@@ -333,5 +467,5 @@ const recipesSlice = createSlice({
   },
 });
 
-export const { clearRecipeDetail } = recipesSlice.actions;
+export const { clearRecipeDetail, setSearchQuery } = recipesSlice.actions;
 export default recipesSlice.reducer;

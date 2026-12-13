@@ -57,173 +57,194 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['bottom']}
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { padding: spacing.xl }]}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brandHeader}>
-            <Image
-              source={require('@/assets/images/icon.png')}
-              style={[styles.logoBadge, { borderRadius: radii.xl }]}
-              contentFit="cover"
-            />
-            <Text style={[typography.display, { color: colors.textPrimary, marginTop: spacing.md }]}>
-              Rasa
-            </Text>
-            <Text
-              style={[
-                typography.body,
-                styles.subtitle,
-                { color: colors.textSecondary, marginTop: spacing.xxs },
-              ]}
-            >
-              Discover curated recipes from kitchens around the world.
-            </Text>
+          <View style={[styles.heroBanner, { backgroundColor: colors.primary }]}>
+            <View style={[styles.decorCircleOne, { backgroundColor: 'rgba(255,255,255,0.1)' }]} />
+            <View style={[styles.decorCircleTwo, { backgroundColor: 'rgba(255,255,255,0.08)' }]} />
+
+            <SafeAreaView edges={['top']} style={styles.heroInner}>
+              <View style={styles.logoFrame}>
+                <Image
+                  source={require('@/assets/images/icon.png')}
+                  style={[styles.logoBadge, { borderRadius: radii.xl }]}
+                  contentFit="cover"
+                />
+              </View>
+              <Text style={[typography.display, styles.heroTitle]}>Rasa</Text>
+              <Text style={[typography.body, styles.heroSubtitle]}>
+                Explore world cuisines, save favourites & share your own recipes
+              </Text>
+              <View style={[styles.featurePillsRow, { marginTop: spacing.md, gap: spacing.xs }]}>
+                <View style={styles.heroChip}>
+                  <Feather name="globe" size={12} color="#FFFFFF" />
+                  <Text style={styles.heroChipText}>30+ Cuisines</Text>
+                </View>
+                <View style={styles.heroChip}>
+                  <Feather name="heart" size={12} color="#FFFFFF" />
+                  <Text style={styles.heroChipText}>Saved Recipes</Text>
+                </View>
+                <View style={styles.heroChip}>
+                  <Feather name="shield" size={12} color="#FFFFFF" />
+                  <Text style={styles.heroChipText}>Secure Auth</Text>
+                </View>
+              </View>
+            </SafeAreaView>
           </View>
 
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radii.lg,
-                padding: spacing.lg,
-                marginTop: spacing.xl,
-              },
-            ]}
-          >
-            <Text style={[typography.h2, { color: colors.textPrimary }]}>Welcome back</Text>
-            <Text
+          <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+            <View
               style={[
-                typography.caption,
-                { color: colors.textSecondary, marginTop: spacing.xxs, marginBottom: spacing.md },
-              ]}
-            >
-              Sign in with your DummyJSON account to continue
-            </Text>
-
-            {error ? (
-              <View
-                style={[
-                  styles.errorBanner,
-                  {
-                    backgroundColor: colors.dangerSoft,
-                    borderRadius: radii.sm,
-                    padding: spacing.sm,
-                    marginBottom: spacing.md,
-                  },
-                ]}
-              >
-                <Feather name="alert-circle" size={16} color={colors.danger} />
-                <Text
-                  style={[
-                    typography.caption,
-                    { color: colors.danger, marginLeft: spacing.xs, flex: 1 },
-                  ]}
-                >
-                  {error}
-                </Text>
-              </View>
-            ) : null}
-
-            <View style={{ gap: spacing.md }}>
-              <Controller
-                control={control}
-                name="username"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <AppTextInput
-                    label="Username"
-                    icon="user"
-                    placeholder="e.g. emilys"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    returnKeyType="next"
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (error) dispatch(clearAuthError());
-                      onChange(text);
-                    }}
-                    error={errors.username?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <AppTextInput
-                    label="Password"
-                    icon="lock"
-                    placeholder="Enter your password"
-                    isPassword
-                    autoCapitalize="none"
-                    returnKeyType="done"
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (error) dispatch(clearAuthError());
-                      onChange(text);
-                    }}
-                    onSubmitEditing={() => handleSubmit(onSubmit)()}
-                    error={errors.password?.message}
-                  />
-                )}
-              />
-            </View>
-
-            <AppButton
-              title="Sign In"
-              icon="log-in"
-              loading={isLoading}
-              onPress={handleSubmit(onSubmit)}
-              style={{ marginTop: spacing.lg }}
-            />
-
-            <Pressable
-              onPress={fillDemoCredentials}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.demoPill,
+                styles.card,
                 {
-                  backgroundColor: pressed ? colors.primarySoft : colors.surfaceMuted,
-                  borderRadius: radii.md,
-                  marginTop: spacing.md,
-                  paddingHorizontal: spacing.sm,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderRadius: radii.xl,
+                  padding: spacing.lg,
+                  shadowColor: colors.shadow,
                 },
               ]}
             >
-              <Feather name="zap" size={15} color={colors.primary} />
+              <Text style={[typography.h2, { color: colors.textPrimary }]}>
+                Welcome back, Chef
+              </Text>
               <Text
                 style={[
                   typography.caption,
-                  { color: colors.textSecondary, marginLeft: spacing.xs },
+                  { color: colors.textSecondary, marginTop: spacing.xxs, marginBottom: spacing.md },
                 ]}
               >
-                Tap to fill demo user (emilys / emilyspass)
+                Sign in to access your kitchen, saved dishes, and community notes
               </Text>
-            </Pressable>
-          </View>
 
-          <View style={[styles.footerRow, { marginTop: spacing.xl }]}>
-            <Text style={[typography.body, { color: colors.textSecondary }]}>
-              New to Rasa?{' '}
-            </Text>
-            <Link href="/(auth)/register" asChild>
-              <Pressable accessibilityRole="link" style={styles.footerLink}>
-                <Text style={[typography.bodyBold, { color: colors.primary }]}>
-                  Create an account
+              {error ? (
+                <View
+                  style={[
+                    styles.errorBanner,
+                    {
+                      backgroundColor: colors.dangerSoft,
+                      borderRadius: radii.md,
+                      padding: spacing.sm,
+                      marginBottom: spacing.md,
+                    },
+                  ]}
+                >
+                  <Feather name="alert-circle" size={16} color={colors.danger} />
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: colors.danger, marginLeft: spacing.xs, flex: 1 },
+                    ]}
+                  >
+                    {error}
+                  </Text>
+                </View>
+              ) : null}
+
+              <View style={{ gap: spacing.md }}>
+                <Controller
+                  control={control}
+                  name="username"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <AppTextInput
+                      label="Username"
+                      icon="user"
+                      placeholder="e.g. emilys"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="next"
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (error) dispatch(clearAuthError());
+                        onChange(text);
+                      }}
+                      error={errors.username?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <AppTextInput
+                      label="Password"
+                      icon="lock"
+                      placeholder="Enter your password"
+                      isPassword
+                      autoCapitalize="none"
+                      returnKeyType="done"
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (error) dispatch(clearAuthError());
+                        onChange(text);
+                      }}
+                      onSubmitEditing={() => handleSubmit(onSubmit)()}
+                      error={errors.password?.message}
+                    />
+                  )}
+                />
+              </View>
+
+              <AppButton
+                title="Sign In"
+                icon="log-in"
+                loading={isLoading}
+                onPress={handleSubmit(onSubmit)}
+                style={{ marginTop: spacing.lg }}
+              />
+
+              <Pressable
+                onPress={fillDemoCredentials}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.demoPill,
+                  {
+                    backgroundColor: pressed ? colors.primarySoft : colors.surfaceMuted,
+                    borderColor: colors.border,
+                    borderRadius: radii.md,
+                    marginTop: spacing.md,
+                    paddingHorizontal: spacing.sm,
+                  },
+                ]}
+              >
+                <Feather name="zap" size={15} color={colors.primary} />
+                <Text
+                  style={[
+                    typography.caption,
+                    { color: colors.textSecondary, marginLeft: spacing.xs, fontWeight: '600' },
+                  ]}
+                >
+                  Quick Fill Demo Account (emilys)
                 </Text>
               </Pressable>
-            </Link>
+            </View>
+
+            <View style={[styles.footerRow, { marginTop: spacing.lg, marginBottom: spacing.xl }]}>
+              <Text style={[typography.body, { color: colors.textSecondary }]}>
+                New to Rasa?{' '}
+              </Text>
+              <Link href="/(auth)/register" asChild>
+                <Pressable accessibilityRole="link" style={styles.footerLink}>
+                  <Text style={[typography.bodyBold, { color: colors.primary }]}>
+                    Create an account
+                  </Text>
+                </Pressable>
+              </Link>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -240,25 +261,90 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+  },
+  heroBanner: {
+    paddingTop: 20,
+    paddingBottom: 56,
+    paddingHorizontal: 24,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  decorCircleOne: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    top: -60,
+    right: -50,
+  },
+  decorCircleTwo: {
+    position: 'absolute',
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    bottom: -40,
+    left: -40,
+  },
+  heroInner: {
+    alignItems: 'center',
+  },
+  logoFrame: {
+    padding: 4,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  logoBadge: {
+    width: 72,
+    height: 72,
+  },
+  heroTitle: {
+    color: '#FFFFFF',
+    marginTop: 12,
+  },
+  heroSubtitle: {
+    color: 'rgba(255,255,255,0.9)',
+    textAlign: 'center',
+    marginTop: 4,
+    maxWidth: 320,
+  },
+  featurePillsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
+  },
+  heroChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  heroChipText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 5,
+  },
+  formContainer: {
+    marginTop: -28,
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
   },
-  brandHeader: {
-    alignItems: 'center',
-  },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subtitle: {
-    textAlign: 'center',
-  },
   card: {
     borderWidth: 1,
+    ...Platform.select({
+      ios: {
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.1,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 6,
+      },
+      default: {},
+    }),
   },
   errorBanner: {
     flexDirection: 'row',
@@ -269,6 +355,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
   },
   footerRow: {
     flexDirection: 'row',

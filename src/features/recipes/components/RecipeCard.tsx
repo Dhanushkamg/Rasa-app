@@ -7,6 +7,7 @@ import { AnimatedFavouriteButton } from '@/features/favourites/components/Animat
 import { MealSummary } from '@/features/recipes/types';
 import { TOUCH_TARGET_MIN } from '@/theme';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { getAreaFlag } from '@/utils/countryFlags';
 
 interface RecipeCardProps {
   meal: MealSummary;
@@ -104,11 +105,11 @@ export function RecipeCard({
                 },
               ]}
             >
-              <Feather name="map-pin" size={12} color={colors.primary} />
+              <Text style={styles.flagText}>{getAreaFlag(meal.area)}</Text>
               <Text
                 style={[
                   typography.caption,
-                  { color: colors.textSecondary, marginLeft: 4 },
+                  { color: colors.textSecondary, marginLeft: 5 },
                 ]}
               >
                 {meal.area}
@@ -198,6 +199,9 @@ const styles = StyleSheet.create({
   metaPill: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  flagText: {
+    fontSize: 13,
   },
   chevronWrap: {
     marginLeft: 'auto',

@@ -7,16 +7,21 @@ import {
   registerWithDummyJson,
 } from '@/services/api/authApi';
 import {
+  loadProfileExtrasFromStorage,
+  saveProfileExtrasToStorage,
+} from '@/services/storage/localStorage';
+import {
   clearAuthSession,
   getAuthToken,
   getAuthUser,
   saveAuthToken,
   saveAuthUser,
 } from '@/services/storage/secureStorage';
-import { AuthUser, LoginRequest, RegisterRequest } from './types';
+import { AuthUser, LoginRequest, ProfileExtras, RegisterRequest } from './types';
 
 export interface AuthState {
   user: AuthUser | null;
+  profileExtras: ProfileExtras;
   token: string | null;
   isAuthenticated: boolean;
   isRestoring: boolean;
@@ -27,6 +32,7 @@ export interface AuthState {
 
 const initialState: AuthState = {
   user: null,
+  profileExtras: {},
   token: null,
   isAuthenticated: false,
   isRestoring: true,
@@ -90,6 +96,23 @@ export const registerUser = createAsyncThunk(
 
 export const logoutUser = createAsyncThunk('auth/logout', async () => {
   await clearAuthSession();
+});
+
+export const hydrateProfileExtras = createAsyncThunk('auth/hydrateProfileExtras', async () => {
+  return loadProfileExtrasFromStorage();
+});
+
+export const updateProfileExtras = createAsyncThunk<
+  ProfileExtras,
+  Partial<ProfileExtras>,
+  { state: { auth: AuthState } }
+>('auth/updateProfileExtras', async (patch, { getState }) => {
+  const nextExtras: ProfileExtras = {
+    ...getState().auth.profileExtras,
+    ...patch,
+  };
+  await saveProfileExtrasToStorage(nextExtras);
+  return nextExtras;
 });
 
 const authSlice = createSlice({
@@ -160,6 +183,12 @@ const authSlice = createSlice({
         state.token = null;
         state.isAuthenticated = false;
         state.error = null;
+      })
+      .addCase(hydrateProfileExtras.fulfilled, (state, action) => {
+        state.profileExtras = action.payload;
+      })
+      .addCase(updateProfileExtras.fulfilled, (state, action) => {
+        state.profileExtras = action.payload;
       });
   },
 });

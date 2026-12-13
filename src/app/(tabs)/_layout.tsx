@@ -37,7 +37,7 @@ export default function TabsLayout() {
           }),
         },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: '600',
         },
       }}
@@ -76,9 +76,22 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="create"
+        options={{
+          title: 'Add Recipe',
+          tabBarIcon: ({ color, size }) => (
+            <Feather
+              name="plus-circle"
+              size={size}
+              color={typeof color === 'string' ? color : colors.primary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="account"
         options={{
-          title: 'My Account',
+          title: 'My Profile',
           tabBarIcon: ({ color, size }) => (
             <Feather
               name="user"

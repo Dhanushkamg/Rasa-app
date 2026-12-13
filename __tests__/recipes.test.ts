@@ -29,7 +29,9 @@ describe('recipesSlice infinite scroll & pull-to-refresh', () => {
   const baseState = {
     categories: [],
     selectedCategory: ALL_CATEGORY,
+    searchQuery: '',
     items: [],
+    customRecipes: [],
     pendingQueue: [],
     page: 0,
     hasMore: true,
@@ -37,6 +39,7 @@ describe('recipesSlice infinite scroll & pull-to-refresh', () => {
     isLoadingInitial: false,
     isLoadingMore: false,
     isRefreshing: false,
+    isSearching: false,
     error: null,
     loadMoreError: null,
     detail: { item: null, isLoading: false, error: null },

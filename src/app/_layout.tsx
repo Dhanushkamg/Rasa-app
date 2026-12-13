@@ -5,8 +5,10 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Provider } from 'react-redux';
 
-import { restoreAuthSession } from '@/features/auth/authSlice';
+import { hydrateProfileExtras, restoreAuthSession } from '@/features/auth/authSlice';
+import { hydrateCommunity } from '@/features/community/communitySlice';
 import { hydrateFavourites } from '@/features/favourites/favouritesSlice';
+import { hydrateCustomRecipes } from '@/features/recipes/recipesSlice';
 import { hydrateThemeMode } from '@/features/settings/themeSlice';
 import { store } from '@/store';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -25,8 +27,11 @@ function RootNavigator() {
 
   useEffect(() => {
     dispatch(restoreAuthSession());
+    dispatch(hydrateProfileExtras());
     dispatch(hydrateThemeMode());
     dispatch(hydrateFavourites());
+    dispatch(hydrateCustomRecipes());
+    dispatch(hydrateCommunity());
   }, [dispatch]);
 
   useEffect(() => {

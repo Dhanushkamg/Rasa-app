@@ -142,6 +142,53 @@ export async function fetchMealById(id: string): Promise<MealDetail | null> {
 }
 
 /**
+ * Searches meals by name via TheMealDB /search.php?s= and returns enriched summaries.
+ */
+export async function searchMealsByName(query: string): Promise<MealSummary[]> {
+  try {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return [];
+    }
+
+    const { data } = await mealDbClient.get<{ meals: RawMealDetail[] | null }>('/search.php', {
+      params: { s: trimmed },
+    });
+
+    if (!data.meals) {
+      return [];
+    }
+
+    return data.meals.map((raw) => {
+      const detail = mapRawMealDetail(raw);
+      return {
+        id: detail.id,
+        name: detail.name,
+        thumbnail: detail.thumbnail,
+        category: detail.category,
+        area: detail.area,
+        ingredientCount: detail.ingredients.length,
+      };
+    });
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, 'Failed to search recipes.'));
+  }
+}
+
+/**
+ * Fetches a single random meal from TheMealDB /random.php.
+ */
+export async function fetchRandomMeal(): Promise<MealDetail | null> {
+  try {
+    const { data } = await mealDbClient.get<{ meals: RawMealDetail[] | null }>('/random.php');
+    const rawMeal = data.meals?.[0];
+    return rawMeal ? mapRawMealDetail(rawMeal) : null;
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, 'Failed to load a random recipe.'));
+  }
+}
+
+/**
  * Enriches a page of meal summaries with area, category, and ingredient count.
  * Uses allSettled so a single failed lookup never breaks the entire page.
  */

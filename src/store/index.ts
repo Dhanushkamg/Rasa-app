@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 
 import authReducer from '@/features/auth/authSlice';
+import communityReducer from '@/features/community/communitySlice';
 import favouritesReducer from '@/features/favourites/favouritesSlice';
 import recipesReducer from '@/features/recipes/recipesSlice';
 import themeReducer from '@/features/settings/themeSlice';
@@ -10,6 +11,7 @@ export const store = configureStore({
     auth: authReducer,
     recipes: recipesReducer,
     favourites: favouritesReducer,
+    community: communityReducer,
     theme: themeReducer,
   },
 });

@@ -7,6 +7,16 @@ export interface AuthUser {
   image?: string;
 }
 
+export interface ProfileExtras {
+  firstName?: string;
+  lastName?: string;
+  avatarUri?: string;
+  bio?: string;
+  location?: string;
+  favouriteCuisine?: string;
+  dietaryPreference?: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;

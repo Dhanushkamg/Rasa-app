@@ -48,6 +48,7 @@ describe('Auth validation schemas', () => {
 describe('authSlice reducer', () => {
   const baseState = {
     user: null,
+    profileExtras: {},
     token: null,
     isAuthenticated: false,
     isRestoring: false,
