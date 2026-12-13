@@ -269,7 +269,7 @@ export default function RegisterScreen() {
                     value={value}
                     onBlur={onBlur}
                     onChangeText={onChange}
-                    onSubmitEditing={handleSubmit(onSubmit)}
+                    onSubmitEditing={() => handleSubmit(onSubmit)()}
                     error={errors.confirmPassword?.message}
                   />
                 )}

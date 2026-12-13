@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
+import { isNetworkError } from '@/services/api/apiClient';
 import {
   fetchCurrentUser,
   loginWithDummyJson,
@@ -48,10 +49,9 @@ export const restoreAuthSession = createAsyncThunk(
         const freshUser = await fetchCurrentUser(token);
         await saveAuthUser(freshUser);
         return { token, user: freshUser };
-      } catch {
-        // If offline or DummyJSON token expired, fall back only if we have a cached user;
-        // otherwise clear invalid session.
-        if (cachedUser) {
+      } catch (err) {
+        // Only fall back to cached user when offline; clear session on 401/403 or invalid token.
+        if (isNetworkError(err) && cachedUser) {
           return { token, user: cachedUser };
         }
         await clearAuthSession();

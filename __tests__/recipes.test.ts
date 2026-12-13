@@ -38,6 +38,7 @@ describe('recipesSlice infinite scroll & pull-to-refresh', () => {
     isLoadingMore: false,
     isRefreshing: false,
     error: null,
+    loadMoreError: null,
     detail: { item: null, isLoading: false, error: null },
   };
 

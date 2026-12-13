@@ -24,9 +24,11 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { TOUCH_TARGET_MIN } from '@/theme';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { isSafeHttpUrl } from '@/utils/url';
 
 export default function RecipeDetailsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams<{ id: string | string[] }>();
+  const mealId = Array.isArray(id) ? id[0] : id;
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { colors, radii, spacing, typography } = useAppTheme();
@@ -37,18 +39,18 @@ export default function RecipeDetailsScreen() {
   const favourites = useAppSelector((state) => state.favourites.items);
 
   const isFavourite = useMemo(
-    () => (id ? favourites.some((fav) => fav.id === id) : false),
-    [favourites, id]
+    () => (mealId ? favourites.some((fav) => fav.id === mealId) : false),
+    [favourites, mealId]
   );
 
   useEffect(() => {
-    if (id) {
-      dispatch(loadRecipeDetail(id));
+    if (mealId) {
+      dispatch(loadRecipeDetail(mealId));
     }
     return () => {
       dispatch(clearRecipeDetail());
     };
-  }, [dispatch, id]);
+  }, [dispatch, mealId]);
 
   const handleToggleFavourite = () => {
     if (!meal) return;
@@ -94,7 +96,7 @@ export default function RecipeDetailsScreen() {
         <ErrorState
           title="Recipe unavailable"
           message={error ?? 'Could not find this recipe.'}
-          onRetry={id ? () => dispatch(loadRecipeDetail(id)) : undefined}
+          onRetry={mealId ? () => dispatch(loadRecipeDetail(mealId)) : undefined}
         />
       </SafeAreaView>
     );
@@ -142,7 +144,19 @@ export default function RecipeDetailsScreen() {
           </SafeAreaView>
         </View>
 
-        <View style={[styles.body, { padding: spacing.lg }]}>
+        <View
+          style={[
+            styles.body,
+            {
+              backgroundColor: colors.background,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              marginTop: -24,
+              padding: spacing.lg,
+              paddingTop: spacing.xl,
+            },
+          ]}
+        >
           <View style={[styles.badgeRow, { gap: spacing.xs }]}>
             <View
               style={[
@@ -314,13 +328,31 @@ export default function RecipeDetailsScreen() {
             </View>
           </View>
 
-          {meal.youtubeUrl ? (
+          {isSafeHttpUrl(meal.youtubeUrl) ? (
             <AppButton
               title="Watch Video Tutorial"
               icon="play-circle"
               variant="outline"
-              onPress={() => WebBrowser.openBrowserAsync(meal.youtubeUrl!)}
+              onPress={() => {
+                if (isSafeHttpUrl(meal.youtubeUrl)) {
+                  WebBrowser.openBrowserAsync(meal.youtubeUrl);
+                }
+              }}
               style={{ marginTop: spacing.lg }}
+            />
+          ) : null}
+
+          {isSafeHttpUrl(meal.sourceUrl) ? (
+            <AppButton
+              title="View Original Recipe Source"
+              icon="external-link"
+              variant="secondary"
+              onPress={() => {
+                if (isSafeHttpUrl(meal.sourceUrl)) {
+                  WebBrowser.openBrowserAsync(meal.sourceUrl);
+                }
+              }}
+              style={{ marginTop: spacing.sm }}
             />
           ) : null}
         </View>

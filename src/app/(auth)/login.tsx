@@ -175,7 +175,7 @@ export default function LoginScreen() {
                       if (error) dispatch(clearAuthError());
                       onChange(text);
                     }}
-                    onSubmitEditing={handleSubmit(onSubmit)}
+                    onSubmitEditing={() => handleSubmit(onSubmit)()}
                     error={errors.password?.message}
                   />
                 )}

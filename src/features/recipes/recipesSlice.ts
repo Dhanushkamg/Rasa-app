@@ -23,6 +23,7 @@ export interface RecipesState {
   isLoadingMore: boolean;
   isRefreshing: boolean;
   error: string | null;
+  loadMoreError: string | null;
   detail: {
     item: MealDetail | null;
     isLoading: boolean;
@@ -42,6 +43,7 @@ const initialState: RecipesState = {
   isLoadingMore: false,
   isRefreshing: false,
   error: null,
+  loadMoreError: null,
   detail: {
     item: null,
     isLoading: false,
@@ -90,6 +92,17 @@ async function fetchRawQueueForCategory(
   const buckets = results
     .filter((r): r is PromiseFulfilledResult<MealSummary[]> => r.status === 'fulfilled')
     .map((r) => r.value);
+
+  if (buckets.length === 0) {
+    const firstRejected = results.find(
+      (r): r is PromiseRejectedResult => r.status === 'rejected'
+    );
+    if (firstRejected) {
+      throw firstRejected.reason instanceof Error
+        ? firstRejected.reason
+        : new Error('Failed to load recipes.');
+    }
+  }
 
   const interleaved: MealSummary[] = [];
   const seen = new Set<string>();
@@ -248,6 +261,7 @@ const recipesSlice = createSlice({
       .addCase(loadInitialRecipes.pending, (state, action) => {
         state.isLoadingInitial = true;
         state.error = null;
+        state.loadMoreError = null;
         if (action.meta.arg) {
           state.selectedCategory = action.meta.arg;
         }
@@ -260,6 +274,7 @@ const recipesSlice = createSlice({
         state.page = 1;
         state.hasMore = action.payload.remainingQueue.length > 0;
         state.error = null;
+        state.loadMoreError = null;
       })
       .addCase(loadInitialRecipes.rejected, (state, action) => {
         state.isLoadingInitial = false;
@@ -271,6 +286,7 @@ const recipesSlice = createSlice({
       .addCase(refreshRecipes.pending, (state) => {
         state.isRefreshing = true;
         state.error = null;
+        state.loadMoreError = null;
       })
       .addCase(refreshRecipes.fulfilled, (state, action) => {
         state.isRefreshing = false;
@@ -279,6 +295,7 @@ const recipesSlice = createSlice({
         state.page = 1;
         state.hasMore = action.payload.remainingQueue.length > 0;
         state.error = null;
+        state.loadMoreError = null;
       })
       .addCase(refreshRecipes.rejected, (state, action) => {
         state.isRefreshing = false;
@@ -286,6 +303,7 @@ const recipesSlice = createSlice({
       })
       .addCase(loadMoreRecipes.pending, (state) => {
         state.isLoadingMore = true;
+        state.loadMoreError = null;
       })
       .addCase(loadMoreRecipes.fulfilled, (state, action) => {
         state.isLoadingMore = false;
@@ -293,9 +311,11 @@ const recipesSlice = createSlice({
         state.pendingQueue = action.payload.remainingQueue;
         state.page += 1;
         state.hasMore = action.payload.remainingQueue.length > 0;
+        state.loadMoreError = null;
       })
-      .addCase(loadMoreRecipes.rejected, (state) => {
+      .addCase(loadMoreRecipes.rejected, (state, action) => {
         state.isLoadingMore = false;
+        state.loadMoreError = action.payload ?? 'Failed to load more recipes.';
       })
       .addCase(loadRecipeDetail.pending, (state) => {
         state.detail.isLoading = true;

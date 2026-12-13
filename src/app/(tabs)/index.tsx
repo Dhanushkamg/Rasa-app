@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Href, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   FlatList,
@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { logoutUser } from '@/features/auth/authSlice';
 import { toggleFavourite } from '@/features/favourites/favouritesSlice';
 import { CategoryPills } from '@/features/recipes/components/CategoryPills';
 import { LoadingMoreFooter } from '@/features/recipes/components/LoadingMoreFooter';
@@ -48,6 +47,7 @@ export default function HomeScreen() {
     isLoadingMore,
     isRefreshing,
     error,
+    loadMoreError,
   } = useAppSelector((state) => state.recipes);
   const favourites = useAppSelector((state) => state.favourites.items);
   const { colors, mode, radii, spacing, typography } = useAppTheme();
@@ -156,6 +156,8 @@ export default function HomeScreen() {
             isLoadingMore={isLoadingMore}
             hasMore={hasMore}
             itemCount={items.length}
+            error={loadMoreError}
+            onRetry={handleLoadMore}
           />
         }
         showsVerticalScrollIndicator={false}
@@ -181,7 +183,7 @@ export default function HomeScreen() {
         <View style={{ flex: 1 }}>
           <Text style={[typography.h1, { color: colors.textPrimary }]}>Rasa</Text>
           <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            Welcome, {user ? `${user.firstName} ${user.lastName}` : 'Chef'}
+            Hello, {user ? `${user.firstName} ${user.lastName}` : 'Chef'} · Discover dishes
           </Text>
         </View>
         <Pressable
@@ -200,19 +202,19 @@ export default function HomeScreen() {
           />
         </Pressable>
         <Pressable
-          onPress={() => dispatch(logoutUser())}
+          onPress={() => router.replace('/(tabs)/account' as Href)}
           accessibilityRole="button"
-          accessibilityLabel="Sign out"
+          accessibilityLabel="Open My Account"
           style={[
             styles.iconBtn,
             {
-              backgroundColor: colors.dangerSoft,
+              backgroundColor: colors.primarySoft,
               borderRadius: radii.pill,
               marginLeft: spacing.xs,
             },
           ]}
         >
-          <Feather name="log-out" size={20} color={colors.danger} />
+          <Feather name="user" size={20} color={colors.primary} />
         </Pressable>
       </View>
 

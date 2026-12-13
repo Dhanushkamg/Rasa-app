@@ -15,6 +15,13 @@ export function createApiClient(baseURL: string, timeoutMs = 12000): AxiosInstan
 }
 
 /**
+ * Returns true when an error was caused by connectivity loss rather than an HTTP response.
+ */
+export function isNetworkError(error: unknown): boolean {
+  return isAxiosError(error) && !error.response;
+}
+
+/**
  * Extracts a user-friendly error message from an unknown API or network error.
  */
 export function getApiErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
