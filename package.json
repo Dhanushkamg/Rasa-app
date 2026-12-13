@@ -55,7 +55,8 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "build:apk": "npx eas-cli build -p android --profile preview"
   },
   "private": true
 }

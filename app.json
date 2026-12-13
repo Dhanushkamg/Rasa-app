@@ -8,6 +8,8 @@
     "scheme": "rasaapp",
     "userInterfaceStyle": "automatic",
     "android": {
+      "package": "com.rasa.recipes",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#D95D39",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -30,7 +32,13 @@
           "imageWidth": 160
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Rasa to access your photos to upload a profile picture and dish images."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
