@@ -56,7 +56,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "build:apk": "npx eas-cli build -p android --profile preview"
+    "build:apk": "npx eas-cli build -p android --profile preview",
+    "build:apk:release": "npx eas-cli build -p android --profile production"
   },
   "private": true
 }
