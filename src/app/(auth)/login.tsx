@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -67,14 +68,11 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.brandHeader}>
-            <View
-              style={[
-                styles.logoBadge,
-                { backgroundColor: colors.primarySoft, borderRadius: radii.xl },
-              ]}
-            >
-              <Feather name="book-open" size={30} color={colors.primary} />
-            </View>
+            <Image
+              source={require('@/assets/images/icon.png')}
+              style={[styles.logoBadge, { borderRadius: radii.xl }]}
+              contentFit="cover"
+            />
             <Text style={[typography.display, { color: colors.textPrimary, marginTop: spacing.md }]}>
               Rasa
             </Text>

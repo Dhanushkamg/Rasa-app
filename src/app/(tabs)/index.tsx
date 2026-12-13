@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Href, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import {
@@ -180,11 +181,18 @@ export default function HomeScreen() {
           },
         ]}
       >
-        <View style={{ flex: 1 }}>
-          <Text style={[typography.h1, { color: colors.textPrimary }]}>Rasa</Text>
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            Hello, {user ? `${user.firstName} ${user.lastName}` : 'Chef'} · Discover dishes
-          </Text>
+        <View style={styles.brandRow}>
+          <Image
+            source={require('@/assets/images/icon.png')}
+            style={[styles.headerLogo, { borderRadius: radii.md }]}
+            contentFit="cover"
+          />
+          <View style={{ marginLeft: spacing.sm, flex: 1 }}>
+            <Text style={[typography.h1, { color: colors.textPrimary }]}>Rasa</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              Hello, {user ? `${user.firstName} ${user.lastName}` : 'Chef'} · Discover dishes
+            </Text>
+          </View>
         </View>
         <Pressable
           onPress={() => dispatch(toggleThemeMode())}
@@ -237,6 +245,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
+  },
+  brandRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerLogo: {
+    width: 40,
+    height: 40,
   },
   iconBtn: {
     width: TOUCH_TARGET_MIN,
